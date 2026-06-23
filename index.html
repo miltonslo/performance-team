@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance Team · Milton</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  :root,[data-theme="dark"]{
+    --bg:#0B0C0E;--header:rgba(11,12,14,0.88);--surface:#141619;--inset:#0F1113;--surface3:#1A1D21;
+    --border:#23262B;--border2:#2C3036;--border3:#1F2227;
+    --text:#F2F3F5;--text2:#C8CDD3;--dim:#8A9099;--faint:#5A6069;--ghost:#3A3F46;
+    --good:#4ADE80;--warn:#FFB020;--bad:#FF5247;
+    --accent:#D4FF3F;--accent-ink:#D4FF3F;
+    --danger-bg:#1A0F0E;--danger-bd:#43221E;--danger-tx:#FF7A6E;--danger-body:#E8D5D2;
+  }
+  [data-theme="light"]{
+    --bg:#F1F2EE;--header:rgba(241,242,238,0.86);--surface:#FFFFFF;--inset:#F6F7F3;--surface3:#ECEDE8;
+    --border:#E3E4DF;--border2:#D6D8D1;--border3:#ECEDE8;
+    --text:#15171A;--text2:#3A3F46;--dim:#6B7178;--faint:#9AA0A8;--ghost:#C5CAD0;
+    --good:#1F9D57;--warn:#B9740E;--bad:#D63A2E;
+    --danger-bg:#FBEDEB;--danger-bd:#F1C7C1;--danger-tx:#BE3527;--danger-body:#7A3A33;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Archivo',sans-serif;-webkit-font-smoothing:antialiased;transition:background .25s;}
+  ::-webkit-scrollbar{height:8px;width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  .nrail::-webkit-scrollbar{height:0;}
+  @keyframes livepulse{0%{opacity:1;transform:scale(1);}50%{opacity:.35;transform:scale(.7);}100%{opacity:1;transform:scale(1);}}
+  [data-hb]:hover{border-color:var(--border2)!important;}
+  [data-hr]:hover{background:var(--surface3)!important;}
+  [data-ht]:hover{color:var(--text2)!important;}
+  [data-hi]:hover{background:var(--inset)!important;}
+  [data-ho]:hover{opacity:0.9!important;}
+  /* edición in-place */
+  [data-e]{outline:none;cursor:text;border-radius:4px;}
+  [data-e]:hover{box-shadow:inset 0 -1px 0 var(--border2);}
+  [data-e]:focus{box-shadow:inset 0 -2px 0 var(--accent-ink);background:color-mix(in srgb,var(--accent) 7%,transparent);}
+  [data-e][data-ph]:empty:before{content:attr(data-ph);color:var(--faint);font-weight:400;font-style:italic;}
+  .del{cursor:pointer;color:var(--faint);font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;flex:none;padding:0 4px;border-radius:5px;}
+  .del:hover{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);}
+  .addbtn{cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:0.06em;color:var(--accent-ink);padding:8px 12px;border:1px dashed var(--border2);border-radius:9px;width:fit-content;background:transparent;}
+  .addbtn:hover{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 8%,transparent);}
+  .ncin{width:100%;margin-bottom:6px;padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:var(--inset);color:var(--text);font-family:'Archivo',sans-serif;font-size:13px;}
+  .ncin:focus{outline:none;border-color:var(--accent-ink);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+"use strict";
+
+const SKEY = 'teamos.v1';
+
+const DEFAULT = {
+  screen: 'home', coach: 'paul', coachMenuOpen: false, theme: 'dark',
+  energy: 7, stress: 6,
+  priorities: [
+    {num:'01',text:'Close Series A term sheet — Altman Capital',sk:'on'},
+    {num:'02',text:'Hire VP Engineering — make the offer',sk:'risk'},
+    {num:'03',text:'Ship Pricing v2 to all customers',sk:'done'}
+  ],
+  commitments: [
+    { id: 1, text: 'Send signed term sheet to legal', due: 'MON', done: true },
+    { id: 2, text: 'Make the VP Engineering offer', due: 'TUE', done: false },
+    { id: 3, text: 'Review Q3 OKRs with leadership', due: 'WED', done: true },
+    { id: 4, text: 'Delegate pricing sign-off to RevOps', due: 'WED', done: false },
+    { id: 5, text: 'Reply to board update thread', due: 'THU', done: true },
+    { id: 6, text: 'Co-founder performance conversation', due: 'THU', done: false },
+    { id: 7, text: 'Complete 5 training sessions', due: 'FRI', done: true },
+    { id: 8, text: 'Ship Pricing v2 to all customers', due: 'FRI', done: true }
+  ],
+  journalSel: 'j1',
+  journal: [
+    { id: 'j1', emoji: '🎯', title: 'Define the match — Week 25', date: 'Mon, Jun 22, 2026',
+      mood: 'Focused', moodTok: '--good', tags: ['Strategy', 'Energy'],
+      snippet: 'Series A is 80% closed. The real risk is me…',
+      coachQuote: 'You don’t have a strategy problem. You have an avoidance problem.',
+      topOfMind: 'Series A is 80% closed and momentum is real. The one thing that can stall this week is me sitting on the VP Eng offer for another day. I keep telling myself I need more signal. I don’t. I have the signal — I have hesitation.',
+      wins: ['Cut all-hands to biweekly — reclaimed ~3 hrs', 'Held the no-screens rule and slept 7.8h'],
+      lessons: ['I avoid people decisions when I’m tired', 'Pricing approvals are a self-inflicted bottleneck'],
+      tomorrow: 'Send the VP Engineering offer before noon. No exceptions.',
+      todos: [{ t: 'Draft offer terms', done: true }, { t: 'Align comp band with Sofia', done: false }, { t: 'Morning walk + 15 min light', done: true }] },
+    { id: 'j2', emoji: '🌙', title: 'Reset day', date: 'Sat, Jun 20, 2026',
+      mood: 'Drained', moodTok: '--warn', tags: ['Recovery'],
+      snippet: 'Ran on fumes all week. Pulling back today.',
+      coachQuote: 'Recovery is a performance input, not a reward.',
+      topOfMind: 'Four heavy days in a row caught up with me. Energy was a 4 by Friday afternoon and decisions got sloppy. Today is deliberately empty: walk, read, no laptop until evening.',
+      wins: ['Took a full morning offline', 'Cooked instead of ordering in'],
+      lessons: ['My energy crashes track exactly to skipped training', 'I schedule zero buffer between meetings'],
+      tomorrow: 'Plan the week before Monday — protect two deep-work blocks.',
+      todos: [{ t: '45 min Zone 2 walk', done: true }, { t: 'Lay out Week 25 priorities', done: false }] },
+    { id: 'j3', emoji: '🚀', title: 'Board prep', date: 'Thu, Jun 18, 2026',
+      mood: 'Sharp', moodTok: '--accent-ink', tags: ['Investors', 'Decisions'],
+      snippet: 'Picked Altman as lead. Clear head, clean call.',
+      coachQuote: 'Decide at the speed of your conviction, not your fear.',
+      topOfMind: 'Made the lead investor call today — Altman over Northbridge. It felt easy because I’d done the work. Compare that to the VP Eng decision I keep dodging. Same person, two completely different speeds.',
+      wins: ['Closed the lead-investor decision in one sitting', 'Board deck done two days early'],
+      lessons: ['Conviction comes from preparation, not courage', 'I move fast when the decision is about product, slow when it’s about people'],
+      tomorrow: 'Bring the same decisiveness to the VP Eng offer.',
+      todos: [{ t: 'Finalize board narrative', done: true }, { t: 'Pre-read to investors', done: true }] }
+  ],
+  coaches: {
+    paul: { initials: 'PJ', name: 'Paul Johnson', role: 'Performance Coach', focus: 'Decisions, focus & leadership', tag: 'PERFORMANCE', weekFocus: 'Stop being the approval bottleneck. Delegate one decision you currently own.' },
+    christina: { initials: 'CR', name: 'Christina Reyes', role: 'Operating System Coach', focus: 'Cadence, systems & execution', tag: 'SYSTEMS', weekFocus: 'Protect two 3-hour deep work blocks. Defend them like board meetings.' },
+    amara: { initials: 'AC', name: 'Dr. Amara Cole', role: 'High-Performance Coach', focus: 'Energy, resilience & clarity', tag: 'RESILIENCE', weekFocus: 'Fix the sleep floor. Nothing else compounds while you run on 6.8 hours.' }
+  }
+};
+
+const ACCENT = '#D4FF3F';
+
+function load(){ try{ const s = localStorage.getItem(SKEY); if(s) return JSON.parse(s); }catch(e){} return null; }
+let state = load() || structuredClone(DEFAULT);
+function save(){ try{ localStorage.setItem(SKEY, JSON.stringify(state)); }catch(e){} }
+
+function shade(hex, amt){
+  const h = (hex || '#D4FF3F').replace('#', '');
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  const f = x => Math.round(x*(1-amt)).toString(16).padStart(2,'0');
+  return '#'+f(r)+f(g)+f(b);
+}
+const selEntry = () => state.journal.find(e=>e.id===state.journalSel) || state.journal[0];
+const nid = () => 'x'+Date.now()+Math.floor(state.journal.length+state.commitments.length);
+
+// ---- acciones (mutan estado + persisten + re-render) ----
+const app = {
+  go(id){ state.screen = id; state.coachMenuOpen = false; render(); save(); },
+  setCoach(id){ state.coach = id; state.coachMenuOpen = false; render(); save(); },
+  toggleTheme(){ state.theme = state.theme==='dark'?'light':'dark'; render(); save(); },
+  toggleCoachMenu(){ state.coachMenuOpen = !state.coachMenuOpen; render(); },
+  toggle(id){ const c = state.commitments.find(c=>c.id===id); if(c)c.done=!c.done; render(); save(); },
+  toggleTodo(i){ const e=selEntry(); if(e&&e.todos[i])e.todos[i].done=!e.todos[i].done; render(); save(); },
+  selJournal(id){ state.journalSel = id; render(); save(); },
+  liveEnergy(v){ state.energy=+v; const el=document.getElementById('energyVal'); if(el)el.textContent=v+'/10'; save(); },
+  liveStress(v){ state.stress=+v; const el=document.getElementById('stressVal'); if(el)el.textContent=v+'/10'; save(); },
+  // journal estructura
+  newEntry(){ const id='j'+Date.now(); state.journal.unshift({id,emoji:'📝',title:'',date:'',mood:'',moodTok:'--dim',tags:[],snippet:'',coachQuote:'',topOfMind:'',wins:[],lessons:[],tomorrow:'',todos:[]}); state.journalSel=id; render(); save(); },
+  delEntry(id){ if(state.journal.length<=1){alert('Dejá al menos una entrada.');return;} if(!confirm('¿Borrar esta entrada?'))return; state.journal=state.journal.filter(e=>e.id!==id); if(state.journalSel===id)state.journalSel=state.journal[0].id; render(); save(); },
+  addWin(){ selEntry().wins.push(''); render(); save(); },
+  delWin(i){ selEntry().wins.splice(i,1); render(); save(); },
+  addLesson(){ selEntry().lessons.push(''); render(); save(); },
+  delLesson(i){ selEntry().lessons.splice(i,1); render(); save(); },
+  addTodo(){ selEntry().todos.push({t:'',done:false}); render(); save(); },
+  delTodo(i){ selEntry().todos.splice(i,1); render(); save(); },
+  // commitments
+  newCommit(){ const id=Date.now(); state.commitments.push({id,text:'',due:'—',done:false}); render(); save(); },
+  delCommit(id){ state.commitments=state.commitments.filter(c=>c.id!==id); render(); save(); },
+  // priorities
+  cyclePrio(i){ const order=['on','risk','done']; const p=state.priorities[i]; p.sk=order[(order.indexOf(p.sk)+1)%3]; render(); save(); },
+  // coaches
+  addCoach(){
+    const g=id=>(document.getElementById(id)?.value||'').trim();
+    const name=g('nc-name'); if(!name){alert('Poné al menos un nombre.');return;}
+    const id='c'+Date.now();
+    const initials=(g('nc-init')||name.split(/\s+/).map(w=>w[0]).join('')).slice(0,2).toUpperCase();
+    state.coaches[id]={initials,name,role:g('nc-role')||'Coach',focus:g('nc-focus')||'',tag:(g('nc-tag')||'CUSTOM').toUpperCase(),weekFocus:g('nc-week')||'',custom:true};
+    state.coach=id; state.coachMenuOpen=true; render(); save();
+  },
+  delCoach(id){ if(!state.coaches[id]?.custom)return; if(!confirm('¿Borrar este coach?'))return; delete state.coaches[id]; if(state.coach===id)state.coach=Object.keys(state.coaches)[0]; render(); save(); },
+  reset(){ if(!confirm('Restaurar los datos de ejemplo y borrar tus cambios?'))return; state=structuredClone(DEFAULT); render(); save(); }
+};
+
+// edición de texto in-place: input event sobre [data-e] → escribe en estado (sin re-render)
+document.addEventListener('input', e=>{
+  const el=e.target, k=el.getAttribute&&el.getAttribute('data-e');
+  if(!k) return;
+  const v=el.textContent;
+  const E=selEntry();
+  if(k==='je.title')E.title=v;
+  else if(k==='je.date')E.date=v;
+  else if(k==='je.mood')E.mood=v;
+  else if(k==='je.emoji')E.emoji=v;
+  else if(k==='je.snippet')E.snippet=v;
+  else if(k==='je.quote')E.coachQuote=v;
+  else if(k==='je.top')E.topOfMind=v;
+  else if(k==='je.tomorrow')E.tomorrow=v;
+  else if(k.startsWith('je.win.'))E.wins[+k.split('.')[2]]=v;
+  else if(k.startsWith('je.lesson.'))E.lessons[+k.split('.')[2]]=v;
+  else if(k.startsWith('je.todo.'))E.todos[+k.split('.')[2]].t=v;
+  else if(k.startsWith('commit.text.')){const c=state.commitments.find(c=>c.id===+k.split('.')[2]);if(c)c.text=v;}
+  else if(k.startsWith('commit.due.')){const c=state.commitments.find(c=>c.id===+k.split('.')[2]);if(c)c.due=v;}
+  else if(k.startsWith('prio.text.'))state.priorities[+k.split('.')[2]].text=v;
+  save();
+});
+
+// ---- render ----
+function render(){
+  const accent = ACCENT;
+  const light = state.theme==='light';
+  const accentInk = light ? shade(accent,0.46) : accent;
+  const screen = state.screen;
+  const coach = state.coaches[state.coach] || Object.values(state.coaches)[0];
+
+  const ed = k => `contenteditable="true" data-e="${k}"`;
+  const tint = tok => "font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:0.08em;padding:4px 9px;border-radius:6px;white-space:nowrap;color:var("+tok+");background:color-mix(in srgb, var("+tok+") 13%, transparent);border:1px solid color-mix(in srgb, var("+tok+") 30%, transparent);";
+  const skMeta = sk => sk==='done'?{tok:'--good',label:'DONE'}:sk==='risk'?{tok:'--warn',label:'AT RISK'}:{tok:'--accent-ink',label:'ON TRACK'};
+
+  const tabs = [
+    {id:'home',num:'01',label:'Home'},{id:'review',num:'02',label:'Weekly Review'},
+    {id:'coach',num:'03',label:'Coach'},{id:'journal',num:'04',label:'Journal'},
+    {id:'decisions',num:'05',label:'Decisions'},{id:'commitments',num:'06',label:'Commitments'},
+    {id:'health',num:'07',label:'Health'},{id:'protocols',num:'08',label:'Protocols'},
+    {id:'cadence',num:'09',label:'Cadence'},{id:'peers',num:'10',label:'Peers'}
+  ];
+  const nav = tabs.map(t=>{
+    const a=t.id===screen;
+    const tabStyle="flex:none;display:flex;align-items:center;gap:8px;padding:15px 2px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;border-bottom:2px solid "+(a?'var(--accent-ink)':'transparent')+";color:"+(a?'var(--text)':'var(--faint)')+";transition:color .15s;";
+    const numStyle="font-family:'JetBrains Mono',monospace;font-size:10px;color:"+(a?'var(--accent-ink)':'var(--ghost)')+";";
+    return `<div data-ht onclick="app.go('${t.id}')" style="${tabStyle}"><span style="${numStyle}">${t.num}</span><span>${t.label}</span></div>`;
+  }).join('');
+
+  const coachListHtml = Object.keys(state.coaches).map(k=>{
+    const c=state.coaches[k], sel=k===state.coach;
+    const rowStyle="display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;cursor:pointer;"+(sel?"background:var(--surface3);":"");
+    const avatarStyle="width:36px;height:36px;border-radius:50%;flex:none;border:2px solid "+(sel?'var(--accent-ink)':'var(--ghost)')+";display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;color:"+(sel?'var(--accent-ink)':'var(--dim)')+";";
+    const delX = c.custom?`<span class="del" onclick="event.stopPropagation();app.delCoach('${k}')">✕</span>`:'';
+    return `<div data-hr onclick="app.setCoach('${k}')" style="${rowStyle}"><div style="${avatarStyle}">${c.initials}</div><div style="flex:1;display:flex;flex-direction:column;gap:3px;line-height:1.15;"><span style="font-weight:700;font-size:13px;color:var(--text);">${c.name}</span><span style="font-size:11px;color:var(--dim);">${c.focus||c.role}</span></div>${delX}</div>`;
+  }).join('');
+
+  const addCoachForm = `<div style="border-top:1px solid var(--border);margin-top:6px;padding:10px;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.14em;color:var(--accent-ink);margin-bottom:8px;">+ ADD YOUR OWN COACH</div>
+    <input id="nc-name" class="ncin" placeholder="Name (e.g. Tony Robbins)">
+    <input id="nc-role" class="ncin" placeholder="Role (e.g. Mindset Coach)">
+    <input id="nc-focus" class="ncin" placeholder="Focus (e.g. Drive & state)">
+    <input id="nc-week" class="ncin" placeholder="Focus for this week">
+    <button class="addbtn" style="width:100%;justify-content:center;margin-top:2px;" onclick="app.addCoach()">ADD COACH</button>
+  </div>
+  <div style="padding:8px 10px;"><span onclick="app.reset()" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint);cursor:pointer;">↺ reset demo data</span></div>`;
+
+  // ---------- HOME ----------
+  const priorities = state.priorities;
+  const keptCount = state.commitments.filter(c=>c.done).length;
+  const statStrip = [
+    {label:'DEEP WORK',value:'14.5',sub:'/ 20h',color:'var(--accent-ink)'},
+    {label:'DECISIONS',value:'7',sub:'made · 3 avoided',color:'var(--text)'},
+    {label:'COMMITMENTS',value:keptCount+'/'+state.commitments.length,sub:'kept',color:'var(--text)'},
+    {label:'ENERGY',value:state.energy,sub:'/ 10',color:state.energy>=7?'var(--good)':'var(--warn)'}
+  ];
+  const loop=['Perform','Measure','Feedback','Adjust','Train'];
+  const allDecisions=[
+    {type:'MADE',title:'Chose Altman Capital as lead investor',note:'over Northbridge',meta:'JUN 18'},
+    {type:'MADE',title:'Killed LATAM expansion for Q3',note:'refocus on core market',meta:'JUN 17'},
+    {type:'AVOIDED',title:'VP Engineering final offer',note:'still delaying',meta:'OPEN 9d'},
+    {type:'MADE',title:'Approved Pricing v2 rollout',note:'all customers',meta:'JUN 16'},
+    {type:'AVOIDED',title:'Co-founder performance conversation',note:'avoided again',meta:'OPEN 21d'},
+    {type:'MADE',title:'Cut all-hands to biweekly',note:'reclaim focus time',meta:'JUN 15'}
+  ];
+  const tagOf=d=>tint(d.type==='MADE'?'--good':'--bad');
+  const commitBox=c=>"width:20px;height:20px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;cursor:pointer;"+(c.done?"background:var(--accent);color:#0B0C0E;border:1px solid var(--accent);":"background:transparent;color:transparent;border:1.5px solid var(--ghost);");
+  const score=72, C=2*Math.PI*62, scoreOffset=C*(1-score/100);
+
+  const home=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;gap:18px;flex-wrap:wrap;">
+      <div style="flex:2;min-width:300px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(20px,3vw,30px);">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--faint);">THE MATCH · WEEK 25</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.1em;color:#0B0C0E;background:var(--accent);padding:3px 8px;border-radius:5px;font-weight:700;">MON · DEFINE THE MATCH</span>
+        </div>
+        <h1 style="margin:0 0 22px;font-size:clamp(26px,3.4vw,40px);font-weight:900;letter-spacing:-0.02em;line-height:1.02;max-width:18ch;text-wrap:balance;color:var(--text);">Win the week. Three priorities, no drift.</h1>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:14px;">TOP 3 PRIORITIES · tap badge to change status</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${priorities.map((p,i)=>{const m=skMeta(p.sk);return `<div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--inset);border:1px solid var(--border3);border-radius:12px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;color:var(--accent-ink);">${p.num}</span>
+            <span style="flex:1;font-weight:600;font-size:15px;color:var(--text);" ${ed('prio.text.'+i)} data-ph="Priority…">${p.text}</span>
+            <span style="${tint(m.tok)};cursor:pointer;" onclick="app.cyclePrio(${i})">${m.label}</span></div>`;}).join('')}
+        </div>
+      </div>
+      <div style="flex:1;min-width:230px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.16em;color:var(--faint);margin-bottom:14px;">PERFORMANCE INDEX</div>
+        <div style="position:relative;width:152px;height:152px;">
+          <svg width="152" height="152" viewBox="0 0 152 152">
+            <circle cx="76" cy="76" r="62" fill="none" style="stroke:var(--border)" stroke-width="12"></circle>
+            <circle cx="76" cy="76" r="62" fill="none" style="stroke:var(--accent-ink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="389.5" stroke-dashoffset="${scoreOffset}" transform="rotate(-90 76 76)"></circle>
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
+            <span style="font-size:46px;font-weight:900;line-height:1;letter-spacing:-0.03em;color:var(--text);">${score}</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--faint);">/ 100</span>
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;align-items:center;gap:8px;"><span style="color:var(--good);font-weight:800;font-size:15px;">▲ +6</span><span style="font-size:12px;color:var(--dim);">vs last week</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;">
+      ${statStrip.map(s=>`<div style="flex:1;min-width:150px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--faint);margin-bottom:10px;">${s.label}</div><div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:30px;font-weight:900;letter-spacing:-0.02em;color:${s.color};">${s.value}</span><span style="font-size:13px;color:var(--dim);font-weight:600;">${s.sub}</span></div></div>`).join('')}
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;">
+      <div style="flex:1.4;min-width:300px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:26px;">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.16em;color:var(--faint);margin-bottom:6px;">THE LOOP</div>
+        <div style="font-size:15px;color:var(--dim);margin-bottom:22px;">Improvement isn't inspiration. It's a loop you run every week.</div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+          ${loop.map(l=>`<div style="display:flex;align-items:center;gap:8px;"><div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;letter-spacing:0.04em;padding:9px 14px;border-radius:9px;background:var(--inset);border:1px solid var(--border2);color:var(--text2);">${l}</div><span style="color:var(--accent-ink);font-size:14px;font-weight:700;">→</span></div>`).join('')}
+        </div>
+        <div style="margin-top:24px;padding:16px 18px;background:var(--danger-bg);border:1px solid var(--danger-bd);border-radius:12px;display:flex;gap:14px;align-items:flex-start;">
+          <span style="color:var(--bad);font-size:18px;line-height:1;">⚠</span>
+          <div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--danger-tx);margin-bottom:6px;">WHERE I'M THE BOTTLENECK</div><div style="font-size:14.5px;font-weight:500;line-height:1.5;color:var(--danger-body);">Every pricing change needs my final sign-off. Sales is blocked 2–3 days each cycle.</div></div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:250px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:26px;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;"><div style="width:30px;height:30px;border-radius:50%;border:2px solid var(--accent-ink);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;color:var(--accent-ink);">${coach.initials}</div><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);">COACH FOCUS THIS WEEK</div></div>
+        <div style="font-size:20px;font-weight:800;line-height:1.25;letter-spacing:-0.01em;margin-bottom:auto;text-wrap:pretty;color:var(--text);">${coach.weekFocus||'—'}</div>
+        <div data-ho onclick="app.go('coach')" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:var(--accent);border-radius:11px;cursor:pointer;"><span style="font-weight:800;font-size:13px;color:#0B0C0E;letter-spacing:0.02em;">OPEN COACH SESSION</span><span style="color:#0B0C0E;font-weight:800;">→</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:280px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);">RECENT DECISIONS</div><span onclick="app.go('decisions')" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-ink);cursor:pointer;">ALL →</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">${allDecisions.slice(0,3).map(d=>`<div style="display:flex;align-items:center;gap:12px;"><span style="${tagOf(d)}">${d.type}</span><span style="flex:1;font-size:14px;font-weight:500;color:var(--text2);">${d.title}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);white-space:nowrap;">${d.meta}</span></div>`).join('')}</div>
+      </div>
+      <div style="flex:1;min-width:280px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);">OPEN COMMITMENTS</div><span onclick="app.go('commitments')" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-ink);cursor:pointer;">ALL →</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">${state.commitments.filter(c=>!c.done).slice(0,4).map(c=>`<div style="display:flex;align-items:center;gap:12px;padding:9px 0;"><div onclick="app.toggle(${c.id})" style="${commitBox(c)}">${c.done?'✓':''}</div><span style="flex:1;font-size:14px;font-weight:500;color:var(--text2);">${c.text}</span><span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--faint);">${c.due}</span></div>`).join('')}</div>
+      </div>
+    </div>
+  </div>`;
+
+  // ---------- WEEKLY REVIEW ----------
+  const scorecard=[
+    {label:'TOP 3 PRIORITIES',value:'2',sub:'/ 3 on track',color:'var(--warn)',note:'VP Eng hire at risk'},
+    {label:'DEEP WORK',value:'14.5',sub:'h',color:'var(--accent-ink)',note:'72% of 20h target'},
+    {label:'DECISIONS MADE',value:'7',sub:'',color:'var(--good)',note:'best week this month'},
+    {label:'DECISIONS AVOIDED',value:'3',sub:'',color:'var(--bad)',note:'all people decisions'},
+    {label:'COMMITMENTS KEPT',value:'8',sub:'/ 11',color:'var(--text)',note:'73% completion'},
+    {label:'PHYSICAL TRAINING',value:'4',sub:'/ 5',color:'var(--good)',note:'missed Thursday'}
+  ];
+  const delegated=[{task:'Investor deck design',to:'Sofia'},{task:'Customer onboarding calls',to:'Marcus'},{task:'Weekly metrics report',to:'RevOps'}];
+  const review=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">VIDEO ANALYSIS · YOUR SCORECARD</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Weekly Review</h1></div><div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim);">FRI · WEEK 24 CLOSE</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;">${scorecard.map(m=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--faint);margin-bottom:12px;min-height:24px;">${m.label}</div><div style="display:flex;align-items:baseline;gap:7px;"><span style="font-size:34px;font-weight:900;letter-spacing:-0.02em;color:${m.color};">${m.value}</span><span style="font-size:14px;color:var(--dim);font-weight:600;">${m.sub}</span></div><div style="font-size:12.5px;color:var(--dim);margin-top:8px;">${m.note}</div></div>`).join('')}</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:260px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:18px;">SELF-RATING — DRAG TO LOG</div>
+        <div style="display:flex;flex-direction:column;gap:22px;">
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:9px;"><span style="font-weight:700;font-size:14px;color:var(--text);">Energy</span><span id="energyVal" style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent-ink);font-size:15px;">${state.energy}/10</span></div><input type="range" min="0" max="10" value="${state.energy}" oninput="app.liveEnergy(this.value)" style="width:100%;height:6px;cursor:pointer;accent-color:var(--accent-ink);"></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:9px;"><span style="font-weight:700;font-size:14px;color:var(--text);">Stress</span><span id="stressVal" style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--warn);font-size:15px;">${state.stress}/10</span></div><input type="range" min="0" max="10" value="${state.stress}" oninput="app.liveStress(this.value)" style="width:100%;height:6px;cursor:pointer;accent-color:var(--warn);"></div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:260px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:16px;">WHAT I DELEGATED</div><div style="display:flex;flex-direction:column;gap:11px;">${delegated.map(d=>`<div style="display:flex;align-items:center;gap:11px;font-size:14px;flex-wrap:wrap;"><span style="color:var(--accent-ink);font-weight:800;">↗</span><span style="font-weight:600;color:var(--text);">${d.task}</span><span style="color:var(--faint);">→</span><span style="color:var(--dim);">${d.to}</span></div>`).join('')}</div></div>
+    </div>
+    <div style="background:var(--danger-bg);border:1px solid var(--danger-bd);border-radius:16px;padding:24px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--danger-tx);margin-bottom:10px;">WHERE I WAS THE BOTTLENECK</div><div style="font-size:17px;font-weight:600;line-height:1.5;color:var(--danger-body);max-width:62ch;text-wrap:pretty;">Pricing approvals. Every change routed through me and stalled the sales team for days. Decision: delegate sign-off authority to RevOps within a guardrail band.</div></div>
+  </div>`;
+
+  // ---------- COACH ----------
+  const questions=[
+    {n:'01',q:'What am I avoiding?',answer:'The performance conversation with my co-founder. Open 21 days and counting.'},
+    {n:'02',q:'Where am I the bottleneck?',answer:'Pricing approvals. Every change waits on me and blocks the sales team for 2–3 days.'},
+    {n:'03',q:'What decision do I need to make?',answer:'Make the VP Engineering offer. Final candidate, nine days of unnecessary delay.'},
+    {n:'04',q:'What pattern keeps repeating?',answer:'I accelerate product decisions and delay people decisions. Same shape every week.'},
+    {n:'05',q:'What do I need to train this week?',answer:'Letting go of approvals — delegate pricing sign-off to RevOps with a guardrail band.'}
+  ];
+  const coachNotes=[
+    {title:'Bottleneck audit',date:'Jun 20',coach:coach.name,takeaways:['Three of your top blockers route through your inbox','You confuse being needed with being valuable'],actions:['Map every approval you own','Delegate pricing sign-off this week'],quote:'If the system needs your willpower to run, it isn’t a system yet.'},
+    {title:'People decisions',date:'Jun 13',coach:coach.name,takeaways:['Every avoided decision this month is about a person','Delay is itself a decision — usually the worst one'],actions:['Set a 72h clock on the VP Eng offer','Book the co-founder conversation'],quote:'You’re not protecting them by waiting. You’re protecting your own discomfort.'},
+    {title:'Defining the season',date:'Jun 6',coach:coach.name,takeaways:['Q3 only has room for one big bet','Energy, not time, is the real constraint'],actions:['Pick the single Q3 priority','Anchor the week to a fixed training schedule'],quote:'Decide what game you’re playing before you optimize how you play it.'}
+  ];
+  const coachScreen=`
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(20px,3vw,30px);display:flex;gap:22px;align-items:center;flex-wrap:wrap;"><div style="width:72px;height:72px;border-radius:50%;border:2.5px solid var(--accent-ink);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:26px;color:var(--accent-ink);flex:none;">${coach.initials}</div><div style="flex:1;min-width:200px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:7px;">HEAD COACH · ${coach.tag}</div><h1 style="margin:0 0 6px;font-size:clamp(24px,3vw,32px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">${coach.name}</h1><div style="font-size:15px;color:var(--dim);">${coach.role}${coach.focus?' — '+coach.focus:''}</div></div></div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);">THE FIVE QUESTIONS</div>
+    <div style="display:flex;flex-direction:column;gap:14px;">${questions.map(q=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;"><span style="font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;color:var(--border2);line-height:1;flex:none;">${q.n}</span><div style="flex:1;min-width:220px;"><div style="font-size:19px;font-weight:800;letter-spacing:-0.01em;margin-bottom:12px;color:var(--text);">${q.q}</div><div style="display:flex;gap:12px;align-items:flex-start;padding:14px 16px;background:var(--inset);border-left:3px solid var(--accent-ink);border-radius:0 10px 10px 0;"><span style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.1em;color:var(--faint);padding-top:3px;flex:none;">MILTON</span><span style="font-size:14.5px;color:var(--text2);line-height:1.5;text-wrap:pretty;">${q.answer}</span></div></div></div>`).join('')}</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-top:6px;">MEETING NOTES</div>
+    <div style="display:flex;flex-direction:column;gap:14px;">${coachNotes.map(n=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:12px;"><span style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></span><span style="font-size:17px;font-weight:800;color:var(--text);">${n.title}</span></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);">${n.date} · ${n.coach}</span></div><div style="display:flex;gap:24px;flex-wrap:wrap;"><div style="flex:1;min-width:200px;"><div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.12em;color:var(--faint);margin-bottom:10px;">TAKEAWAYS</div><div style="display:flex;flex-direction:column;gap:8px;">${n.takeaways.map(t=>`<div style="display:flex;gap:10px;font-size:14px;color:var(--text2);line-height:1.45;"><span style="color:var(--dim);">—</span><span>${t}</span></div>`).join('')}</div></div><div style="flex:1;min-width:200px;"><div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.12em;color:var(--accent-ink);margin-bottom:10px;">ACTION ITEMS</div><div style="display:flex;flex-direction:column;gap:8px;">${n.actions.map(a=>`<div style="display:flex;gap:10px;font-size:14px;color:var(--text);font-weight:600;line-height:1.45;"><span style="color:var(--accent-ink);">→</span><span>${a}</span></div>`).join('')}</div></div></div><div style="margin-top:18px;padding:14px 16px;background:var(--inset);border-radius:10px;font-size:14.5px;font-style:italic;color:var(--text2);line-height:1.5;">“${n.quote}”</div></div>`).join('')}</div>
+  </div>`;
+
+  // ---------- JOURNAL ----------
+  const E=selEntry();
+  const todoBox=t=>"width:19px;height:19px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;cursor:pointer;"+(t.done?"background:var(--accent);color:#0B0C0E;border:1px solid var(--accent);":"background:transparent;color:transparent;border:1.5px solid var(--ghost);");
+  const todoTxt=t=>"flex:1;font-size:14.5px;"+(t.done?"color:var(--faint);text-decoration:line-through;":"color:var(--text2);");
+  const moodStyle="font-size:12px;font-weight:700;padding:3px 11px;border-radius:6px;color:var("+(E.moodTok||'--dim')+");background:color-mix(in srgb, var("+(E.moodTok||'--dim')+") 14%, transparent);min-width:60px;display:inline-block;";
+  const journal=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">DAILY REFLECTION · click any text to edit</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Journal</h1></div></div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:1;min-width:240px;max-width:330px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;">
+        <div style="display:flex;align-items:center;gap:9px;padding:10px 12px;margin-bottom:6px;border-radius:9px;background:var(--inset);color:var(--dim);font-size:13px;"><span>⌕</span><span>Search entries…</span></div>
+        ${state.journal.map(e=>{const rs="display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:9px;cursor:pointer;margin-bottom:2px;"+(e.id===state.journalSel?"background:var(--surface3);":"");return `<div data-hr style="${rs}"><span onclick="app.selJournal('${e.id}')" style="font-size:18px;line-height:1.2;flex:none;">${e.emoji||'📝'}</span><div onclick="app.selJournal('${e.id}')" style="flex:1;min-width:0;"><div style="font-weight:700;font-size:13.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${e.title||'Untitled'}</div><div style="font-size:12px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${e.snippet||e.date||''}</div></div><span class="del" onclick="event.stopPropagation();app.delEntry('${e.id}')">✕</span></div>`;}).join('')}
+        <button class="addbtn" style="width:100%;justify-content:center;margin-top:6px;" onclick="app.newEntry()">+ NEW ENTRY</button>
+      </div>
+      <div style="flex:2.3;min-width:300px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:clamp(22px,3.5vw,44px);">
+        <div style="font-size:40px;line-height:1;margin-bottom:14px;" ${ed('je.emoji')} data-ph="🙂">${E.emoji||''}</div>
+        <h2 style="margin:0 0 20px;font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-0.02em;color:var(--text);line-height:1.15;" ${ed('je.title')} data-ph="Entry title…">${E.title||''}</h2>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:26px;">
+          <div style="display:flex;align-items:center;gap:14px;font-size:13.5px;"><span style="width:90px;color:var(--dim);display:flex;align-items:center;gap:7px;">📅 Date</span><span style="color:var(--text2);font-weight:600;" ${ed('je.date')} data-ph="e.g. Mon, Jun 22, 2026">${E.date||''}</span></div>
+          <div style="display:flex;align-items:center;gap:14px;font-size:13.5px;"><span style="width:90px;color:var(--dim);display:flex;align-items:center;gap:7px;">⚡ Mood</span><span style="${moodStyle}" ${ed('je.mood')} data-ph="Mood">${E.mood||''}</span></div>
+          <div style="display:flex;align-items:center;gap:14px;font-size:13.5px;flex-wrap:wrap;"><span style="width:90px;color:var(--dim);display:flex;align-items:center;gap:7px;">🏷 Tags</span><span style="display:flex;gap:7px;flex-wrap:wrap;">${(E.tags||[]).map(t=>`<span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:6px;background:var(--surface3);color:var(--text2);">${t}</span>`).join('')||'<span style="color:var(--faint);font-style:italic;font-size:12px;">—</span>'}</span></div>
+        </div>
+        <div style="height:1px;background:var(--border);margin:0 0 22px;"></div>
+        <div style="padding:14px 16px;border-radius:10px;background:color-mix(in srgb, var(--accent) 12%, transparent);border:1px solid color-mix(in srgb, var(--accent) 26%, transparent);display:flex;gap:12px;align-items:flex-start;margin-bottom:26px;"><span style="font-size:18px;line-height:1.3;">💡</span><div style="flex:1;"><span style="font-weight:700;color:var(--text);font-size:14px;">Coach said: </span><span style="color:var(--text2);font-size:14px;line-height:1.5;" ${ed('je.quote')} data-ph="What did your coach say?">${E.coachQuote||''}</span></div></div>
+        <div style="font-size:13px;font-weight:800;letter-spacing:0.02em;color:var(--text);margin-bottom:10px;">Top of mind</div>
+        <p style="margin:0 0 28px;font-size:15.5px;line-height:1.7;color:var(--text2);max-width:64ch;" ${ed('je.top')} data-ph="What's on your mind today?">${E.topOfMind||''}</p>
+        <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:28px;">
+          <div style="flex:1;min-width:200px;"><div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:12px;">✅ Wins</div><div style="display:flex;flex-direction:column;gap:9px;">${(E.wins||[]).map((w,i)=>`<div style="display:flex;gap:10px;font-size:14.5px;color:var(--text2);line-height:1.5;align-items:flex-start;"><span style="color:var(--good);">●</span><span style="flex:1;" ${ed('je.win.'+i)} data-ph="A win…">${w}</span><span class="del" onclick="app.delWin(${i})">✕</span></div>`).join('')}<button class="addbtn" style="margin-top:4px;" onclick="app.addWin()">+ win</button></div></div>
+          <div style="flex:1;min-width:200px;"><div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:12px;">🔁 Lessons / patterns</div><div style="display:flex;flex-direction:column;gap:9px;">${(E.lessons||[]).map((l,i)=>`<div style="display:flex;gap:10px;font-size:14.5px;color:var(--text2);line-height:1.5;align-items:flex-start;"><span style="color:var(--warn);">●</span><span style="flex:1;" ${ed('je.lesson.'+i)} data-ph="A lesson…">${l}</span><span class="del" onclick="app.delLesson(${i})">✕</span></div>`).join('')}<button class="addbtn" style="margin-top:4px;" onclick="app.addLesson()">+ lesson</button></div></div>
+        </div>
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:12px;">🎯 Tomorrow's #1</div>
+        <div style="padding:14px 18px;background:var(--inset);border-left:3px solid var(--accent-ink);border-radius:0 10px 10px 0;font-size:15.5px;font-weight:600;color:var(--text);margin-bottom:28px;line-height:1.5;" ${ed('je.tomorrow')} data-ph="The one thing for tomorrow…">${E.tomorrow||''}</div>
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:12px;">To-do</div>
+        <div style="display:flex;flex-direction:column;gap:4px;">${(E.todos||[]).map((t,i)=>`<div data-hi style="display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:8px;"><div onclick="app.toggleTodo(${i})" style="${todoBox(t)}">${t.done?'✓':''}</div><span style="${todoTxt(t)}" ${ed('je.todo.'+i)} data-ph="A task…">${t.t}</span><span class="del" onclick="app.delTodo(${i})">✕</span></div>`).join('')}<button class="addbtn" style="margin-top:6px;" onclick="app.addTodo()">+ to-do</button></div>
+      </div>
+    </div>
+  </div>`;
+
+  // ---------- DECISIONS ----------
+  const decisions=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">EVIDENCE, NOT PERCEPTION</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Decision Log</h1></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;"><div style="flex:1;min-width:140px;background:color-mix(in srgb, var(--good) 9%, var(--surface));border:1px solid color-mix(in srgb, var(--good) 25%, transparent);border-radius:14px;padding:18px 20px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--good);margin-bottom:8px;">MADE</div><span style="font-size:34px;font-weight:900;color:var(--good);">7</span></div><div style="flex:1;min-width:140px;background:color-mix(in srgb, var(--bad) 9%, var(--surface));border:1px solid color-mix(in srgb, var(--bad) 25%, transparent);border-radius:14px;padding:18px 20px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--bad);margin-bottom:8px;">AVOIDED</div><span style="font-size:34px;font-weight:900;color:var(--bad);">3</span></div><div style="flex:1;min-width:140px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--faint);margin-bottom:8px;">OLDEST OPEN</div><span style="font-size:34px;font-weight:900;color:var(--warn);">21d</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px;">${allDecisions.map(d=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;"><span style="${tagOf(d)}">${d.type}</span><span style="flex:1;min-width:180px;font-size:15.5px;font-weight:600;color:var(--text);">${d.title}</span><span style="font-size:13px;color:var(--dim);flex:1;min-width:140px;">${d.note}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--faint);white-space:nowrap;">${d.meta}</span></div>`).join('')}</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--accent-ink);margin-bottom:10px;">PATTERN DETECTED</div><div style="font-size:18px;font-weight:700;line-height:1.45;max-width:60ch;text-wrap:pretty;color:var(--text);">You move fast on product decisions and delay people decisions. Every avoided item this month is a personnel call.</div></div>
+  </div>`;
+
+  // ---------- COMMITMENTS ----------
+  const commitDone=state.commitments.filter(c=>c.done).length;
+  const commitRow="display:flex;align-items:center;gap:14px;padding:16px 18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;";
+  const commitTxt=c=>"flex:1;font-size:15px;font-weight:600;"+(c.done?"color:var(--faint);text-decoration:line-through;":"color:var(--text);");
+  const commitments=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">FOLLOW-UP</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Commitments</h1></div><div style="text-align:right;"><div style="font-size:30px;font-weight:900;color:var(--accent-ink);line-height:1;">${commitDone}<span style="color:var(--faint);font-size:20px;">/${state.commitments.length}</span></div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--faint);margin-top:6px;">KEPT THIS WEEK</div></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px;">${state.commitments.map(c=>`<div style="${commitRow}"><div onclick="app.toggle(${c.id})" style="${commitBox(c)}">${c.done?'✓':''}</div><span style="${commitTxt(c)}" ${ed('commit.text.'+c.id)} data-ph="Commitment…">${c.text}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);white-space:nowrap;min-width:34px;text-align:right;" ${ed('commit.due.'+c.id)}>${c.due}</span><span class="del" onclick="app.delCommit(${c.id})">✕</span></div>`).join('')}<button class="addbtn" style="margin-top:4px;" onclick="app.newCommit()">+ ADD COMMITMENT</button></div>
+  </div>`;
+
+  // ---------- HEALTH ----------
+  const energyTiles=[
+    {label:'SLEEP',value:'6.8',sub:'h avg',color:'var(--warn)',status:'↓ 0.7h below target',statusColor:'var(--warn)'},
+    {label:'TRAINING',value:'4',sub:'/ 5 sessions',color:'var(--good)',status:'✓ on protocol',statusColor:'var(--good)'},
+    {label:'STRESS',value:state.stress,sub:'/ 10',color:state.stress>6?'var(--bad)':'var(--warn)',status:'moderate load',statusColor:'var(--dim)'},
+    {label:'RECOVERY',value:'+4',sub:'% HRV',color:'var(--good)',status:'↑ trending up',statusColor:'var(--good)'}
+  ];
+  const sleepRaw=[{day:'M',v:6.5},{day:'T',v:7.2},{day:'W',v:6.0},{day:'T',v:7.8},{day:'F',v:6.4},{day:'S',v:7.1},{day:'S',v:6.8}];
+  const trainRaw=[{day:'MON',session:'Strength — lower body',dur:'45m',st:'done'},{day:'TUE',session:'Zone 2 — easy run',dur:'40m',st:'done'},{day:'WED',session:'Mobility + core',dur:'25m',st:'done'},{day:'THU',session:'Strength — upper body',dur:'45m',st:'miss'},{day:'FRI',session:'Zone 2 — ruck / walk',dur:'50m',st:'today'}];
+  const nutRaw=[{label:'Protein',value:'142g',target:'160g',pct:89,tok:'--accent'},{label:'Calories',value:'2180',target:'2400',pct:91,tok:'--good'},{label:'Hydration',value:'2.4L',target:'3.0L',pct:80,tok:'--warn'}];
+  const health=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">YOUR ENERGY BASE</div><h1 style="margin:0 0 6px;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Health &amp; Fitness</h1><div style="font-size:15px;color:var(--dim);max-width:64ch;">Don't become an athlete. Make sure your body isn't an operating liability.</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;">${energyTiles.map(e=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--faint);margin-bottom:14px;">${e.label}</div><div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:36px;font-weight:900;letter-spacing:-0.02em;color:${e.color};">${e.value}</span><span style="font-size:14px;color:var(--dim);font-weight:600;">${e.sub}</span></div><div style="font-size:12.5px;color:${e.statusColor};margin-top:10px;font-weight:600;">${e.status}</div></div>`).join('')}</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <div style="flex:1.3;min-width:300px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:18px;">TRAINING PLAN · THIS WEEK</div><div style="display:flex;flex-direction:column;gap:9px;">${trainRaw.map(t=>{const dot="width:8px;height:8px;border-radius:50%;flex:none;background:"+(t.session.indexOf('Strength')>=0?'var(--accent)':t.session.indexOf('Zone 2')>=0?'var(--good)':'var(--warn)')+";";const ss="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:13px;flex:none;color:"+(t.st==='done'?'var(--good)':t.st==='miss'?'var(--bad)':'var(--accent-ink)')+";";const ic=t.st==='done'?'✓':t.st==='miss'?'✕':'●';return `<div style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--inset);border:1px solid var(--border3);border-radius:11px;"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--dim);width:34px;flex:none;">${t.day}</span><span style="${dot}"></span><span style="flex:1;font-weight:600;font-size:14.5px;color:var(--text);">${t.session}</span><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);">${t.dur}</span><span style="${ss}">${ic}</span></div>`;}).join('')}</div></div>
+      <div style="flex:1;min-width:260px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);margin-bottom:18px;">FUEL · DAILY TARGETS</div><div style="display:flex;flex-direction:column;gap:16px;">${nutRaw.map(n=>`<div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;"><span style="font-weight:700;font-size:14px;color:var(--text);">${n.label}</span><span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text2);">${n.value} <span style="color:var(--faint);">/ ${n.target}</span></span></div><div style="height:7px;border-radius:6px;background:var(--inset);overflow:hidden;"><div style="height:100%;width:${n.pct}%;border-radius:6px;background:var(${n.tok});"></div></div></div>`).join('')}</div><div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--border);font-size:13px;color:var(--dim);line-height:1.6;">Principles: protein-forward at every meal · no caffeine after 2pm · last meal 3h before sleep.</div></div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;"><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.14em;color:var(--faint);">SLEEP — LAST 7 DAYS</div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);">TARGET 7.5h</div></div><div style="display:flex;align-items:flex-end;gap:clamp(6px,2vw,18px);height:140px;">${sleepRaw.map(b=>{const pct=Math.round((b.v/9)*100);const bar="width:100%;border-radius:6px 6px 2px 2px;height:"+pct+"%;background:"+(b.v>=7.5?'var(--accent)':'var(--ghost)')+";";return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:9px;height:100%;justify-content:flex-end;"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);font-weight:600;">${b.v.toFixed(1)}</span><div style="${bar}"></div><span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint);">${b.day}</span></div>`;}).join('')}</div></div>
+  </div>`;
+
+  // ---------- PROTOCOLS ----------
+  const protoRaw=[
+    {icon:'☀️',title:'Morning light',what:'10–30 min of outdoor light within an hour of waking to anchor circadian rhythm and cortisol.',target:'DAILY · AM',evidence:'circadian timing',a:'ON TRACK',ak:'--good'},
+    {icon:'🏃',title:'Zone 2 cardio',what:'Easy aerobic work where you can still hold a conversation. Builds the aerobic engine and recovery.',target:'150–180 min/wk',evidence:'mitochondrial base',a:'ON TRACK',ak:'--good'},
+    {icon:'😴',title:'Sleep regularity',what:'Same wake time every day, including weekends. Consistency beats duration for daytime performance.',target:'WAKE 06:30',evidence:'strongest predictor',a:'PARTIAL',ak:'--warn'},
+    {icon:'☕',title:'Caffeine timing',what:'Delay first coffee 90–120 min after waking; none after 2pm to protect deep sleep.',target:'NONE AFTER 2PM',evidence:'adenosine clearance',a:'PARTIAL',ak:'--warn'},
+    {icon:'🧠',title:'90-min focus blocks',what:'Work in single-task ultradian blocks, then a real break or NSDR to reset attention.',target:'2× / DAY',evidence:'ultradian rhythm',a:'ON TRACK',ak:'--good'},
+    {icon:'🏋️',title:'Strength training',what:'Resistance work to preserve muscle, metabolic health and stress resilience as you age.',target:'2–3× / WEEK',evidence:'longevity marker',a:'ON TRACK',ak:'--good'},
+    {icon:'🥩',title:'Protein floor',what:'Hit a daily protein target to support muscle, satiety and recovery from training.',target:'1.6–2.2 g/kg',evidence:'protein synthesis',a:'PARTIAL',ak:'--warn'},
+    {icon:'🌡️',title:'Heat / cold',what:'Deliberate sauna or cold exposure for cardiovascular and mood/resilience adaptation.',target:'2–3× / WEEK',evidence:'stress inoculation',a:'OFF',ak:'--bad'}
+  ];
+  const protocols=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">EVIDENCE-BASED PERFORMANCE</div><h1 style="margin:0 0 6px;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Protocols</h1><div style="font-size:15px;color:var(--dim);max-width:66ch;">The science floor. A short list of high-leverage protocols, tracked weekly so performance runs on systems, not willpower.</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;">${protoRaw.map(p=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;"><div style="display:flex;align-items:center;gap:11px;"><span style="font-size:22px;">${p.icon}</span><span style="font-size:16px;font-weight:800;color:var(--text);line-height:1.2;">${p.title}</span></div><span style="${tint(p.ak)}">${p.a}</span></div><div style="font-size:13.5px;color:var(--text2);line-height:1.5;">${p.what}</div><div style="display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:8px;"><span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.08em;color:#0B0C0E;background:var(--accent);padding:3px 8px;border-radius:5px;font-weight:700;">${p.target}</span><span style="font-size:12px;color:var(--dim);font-style:italic;">${p.evidence}</span></div></div>`).join('')}</div>
+    <div style="font-size:12px;color:var(--faint);line-height:1.5;max-width:70ch;">General performance information, not medical advice. Personalize with a qualified professional.</div>
+  </div>`;
+
+  // ---------- CADENCE ----------
+  const cadenceRaw=[
+    {day:'MON',date:'Jun 22',title:'Define the match',items:['Set top 3 priorities','Name the decisions due this week','Flag the biggest risk'],active:true},
+    {day:'WED',date:'Jun 24',title:'Tactical adjust',items:['Clear blockers','Recheck focus vs drift','Delegate one thing'],active:false},
+    {day:'FRI',date:'Jun 26',title:'Review',items:['What worked, what failed','Which pattern showed up','Score the week'],active:false}
+  ];
+  const cadence=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">RHYTHM, NOT INSPIRATION</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Weekly Cadence</h1></div>
+    <div style="display:flex;flex-direction:column;gap:14px;">${cadenceRaw.map(c=>{const dayColor=c.active?'var(--accent-ink)':'var(--dim)';const card="background:var(--surface);border:1px solid "+(c.active?'var(--accent-ink)':'var(--border)')+";border-radius:16px;padding:24px;";return `<div style="${card}"><div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;"><div style="flex:none;text-align:center;min-width:64px;"><div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;letter-spacing:0.1em;color:${dayColor};">${c.day}</div><div style="font-size:12px;color:var(--faint);margin-top:4px;">${c.date}</div></div><div style="flex:1;min-width:220px;"><div style="font-size:20px;font-weight:800;letter-spacing:-0.01em;margin-bottom:14px;color:var(--text);">${c.title}</div><div style="display:flex;flex-direction:column;gap:9px;">${c.items.map(it=>`<div style="display:flex;gap:11px;align-items:center;font-size:14.5px;color:var(--text2);"><span style="color:${dayColor};font-size:13px;">●</span>${it}</div>`).join('')}</div></div></div></div>`;}).join('')}<div style="background:var(--surface);border:1px dashed var(--border2);border-radius:16px;padding:24px;display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;"><div style="flex:none;text-align:center;min-width:64px;"><div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:12px;letter-spacing:0.08em;color:var(--dim);">MONTHLY</div></div><div style="flex:1;min-width:220px;"><div style="font-size:20px;font-weight:800;margin-bottom:8px;color:var(--text);">Peer group — big problem, decision, commitment</div><div style="font-size:14px;color:var(--dim);">External pressure and perspective. Each founder brings one real problem and leaves with a commitment reviewed next month.</div></div><span onclick="app.go('peers')" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-ink);cursor:pointer;align-self:center;">OPEN →</span></div></div>
+  </div>`;
+
+  // ---------- PEERS ----------
+  const peersRaw=[
+    {initials:'SR',name:'Sofia Ríos',company:'FINTECH · SERIES B',problem:'Burning the leadership team out before the raise closes. Needs to slow without losing momentum.',lastCommit:'Hire a Chief of Staff',done:true},
+    {initials:'MH',name:'Marcus Hale',company:'DEVTOOLS · BOOTSTRAPPED',problem:'Two products, half the focus. Deciding what to kill to double down on one.',lastCommit:'Run a pricing experiment',done:true},
+    {initials:'LP',name:'Lena Park',company:'MARKETPLACE · SERIES A',problem:'Supply side stalling. Unsure whether it is a product or a sales motion problem.',lastCommit:'Talk to 20 sellers',done:false},
+    {initials:'DO',name:'David Osei',company:'SAAS · PROFITABLE',problem:'Profitable but flat. When to trade margin for a real growth bet?',lastCommit:'Model two growth scenarios',done:true}
+  ];
+  const peers=`
+  <div style="display:flex;flex-direction:column;gap:18px;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--accent-ink);margin-bottom:8px;">EXTERNAL ACCOUNTABILITY</div><h1 style="margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:-0.02em;color:var(--text);">Peer Group</h1></div><div style="text-align:right;"><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);">NEXT SESSION</div><div style="font-size:18px;font-weight:800;color:var(--accent-ink);margin-top:4px;">Jul 3 · 4 founders</div></div></div>
+    <div style="font-size:15px;color:var(--dim);max-width:64ch;">Not networking. Accountability — sane comparison and outside perspective.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;">${peersRaw.map(p=>{const cs="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:14px;flex:none;color:"+(p.done?'var(--good)':'var(--bad)')+";";return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;"><div style="display:flex;align-items:center;gap:13px;margin-bottom:16px;"><div style="width:42px;height:42px;border-radius:11px;background:var(--surface3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;color:var(--accent-ink);">${p.initials}</div><div><div style="font-weight:700;font-size:15px;color:var(--text);">${p.name}</div><div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--faint);margin-top:3px;">${p.company}</div></div></div><div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.1em;color:var(--faint);margin-bottom:7px;">PROBLEM THIS MONTH</div><div style="font-size:14px;color:var(--text2);line-height:1.45;margin-bottom:16px;text-wrap:pretty;">${p.problem}</div><div style="padding-top:14px;border-top:1px solid var(--border3);display:flex;gap:10px;align-items:flex-start;"><span style="${cs}">${p.done?'✓':'○'}</span><div><div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.1em;color:var(--faint);margin-bottom:4px;">LAST MONTH'S COMMITMENT</div><div style="font-size:13px;color:var(--dim);line-height:1.4;">${p.lastCommit}</div></div></div></div>`;}).join('')}</div>
+  </div>`;
+
+  const screens={home,review,coach:coachScreen,journal,decisions,commitments,health,protocols,cadence,peers};
+
+  const shellStyle="min-height:100vh;display:flex;flex-direction:column;background:var(--bg);--accent:"+accent+";--accent-ink:"+accentInk+";";
+  const themeIcon=light?'☾':'☀';
+
+  const html=`
+  <div style="${shellStyle}" data-theme="${state.theme}">
+    <header style="position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(16px,4vw,40px);background:var(--header);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#0B0C0E;">M</div><div style="display:flex;flex-direction:column;line-height:1;gap:4px;"><div style="font-weight:900;font-size:18px;letter-spacing:0.04em;color:var(--text);">MILTON</div><div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.22em;color:var(--faint);">PERFORMANCE TEAM · V1</div></div></div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div data-hb onclick="app.toggleTheme()" style="width:38px;height:38px;border-radius:999px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--dim);font-size:15px;">${themeIcon}</div>
+        <div style="display:flex;align-items:center;gap:9px;padding:7px 13px;border:1px solid var(--border);border-radius:999px;"><div style="width:7px;height:7px;border-radius:50%;background:var(--accent);animation:livepulse 1.8s infinite;"></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.1em;color:var(--dim);">WK 25 · JUN 22–28</span></div>
+        <div style="position:relative;">
+          <div data-hb onclick="app.toggleCoachMenu()" style="display:flex;align-items:center;gap:11px;padding:6px 8px 6px 6px;border:1px solid var(--border);border-radius:999px;cursor:pointer;"><div style="width:34px;height:34px;border-radius:50%;border:2px solid var(--accent-ink);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;color:var(--accent-ink);">${coach.initials}</div><div style="display:flex;flex-direction:column;line-height:1.1;gap:3px;padding-right:2px;"><span style="font-weight:700;font-size:13px;color:var(--text);">${coach.name}</span><span style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.12em;color:var(--faint);">HEAD COACH</span></div><span style="color:var(--faint);font-size:11px;">▾</span></div>
+          ${state.coachMenuOpen?`<div style="position:absolute;top:54px;right:0;width:288px;background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:7px;z-index:40;box-shadow:0 24px 60px rgba(0,0,0,0.35);max-height:80vh;overflow:auto;"><div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:0.16em;color:var(--faint);padding:8px 10px 6px;">CHOOSE YOUR HEAD COACH</div>${coachListHtml}${addCoachForm}</div>`:''}
+        </div>
+      </div>
+    </header>
+    <nav class="nrail" style="position:sticky;top:72px;z-index:20;display:flex;gap:clamp(14px,2.6vw,28px);padding:0 clamp(16px,4vw,40px);background:var(--header);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);overflow-x:auto;">${nav}</nav>
+    <main style="flex:1;width:100%;max-width:1200px;margin:0 auto;padding:clamp(20px,3.5vw,40px) clamp(16px,4vw,40px) 90px;">${screens[screen]}</main>
+  </div>`;
+
+  document.getElementById('root').innerHTML=html;
+}
+
+render();
+</script>
+</body>
+</html>
